@@ -76,7 +76,12 @@ export function executePair(io, state, mode, a, b) {
   safeEmit(io, a, "matched", { partnerId: b, mode, conversationId, partnerName: nameB });
   safeEmit(io, b, "matched", { partnerId: a, mode, conversationId, partnerName: nameA });
 
-  const autoMessage = { text: "Connected! Say hello to your partner 👋", from: "system" };
+  const welcomeText = "Connected! Say hello to your partner 👋";
+  const autoMessage = {
+    text: welcomeText,
+    from: "system",
+    parts: [{ type: "text", text: welcomeText }],
+  };
   safeEmit(io, a, "message", autoMessage);
   safeEmit(io, b, "message", autoMessage);
   saveMessage(conversationId, autoMessage).catch(() => {});

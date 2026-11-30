@@ -74,7 +74,7 @@ function registerSocketHandlers(io, state) {
       }
     });
 
-    socket.on("message", async ({ text, emojiUrl, parts, senderName }) => {
+    socket.on("message", async ({ id, tempId, text, emojiUrl, parts, senderName, replyTo }) => {
       const partnerId = state.pairedWith.get(socket.id);
       if (!partnerId) return;
       let derivedText = text || "";
@@ -92,21 +92,101 @@ function registerSocketHandlers(io, state) {
         }
       }
 
+      const clientMsgId = id || tempId || `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const normalizedReplyTo = replyTo
+        ? {
+            id: replyTo.id || "",
+            senderName: replyTo.senderName || "",
+            text: replyTo.text || "",
+            emojiUrl: replyTo.emojiUrl || "",
+            imageUrl: replyTo.imageUrl || "",
+          }
+        : null;
+      const createdAt = new Date().toISOString();
+
       safeEmit(io, partnerId, "message", {
+        id: clientMsgId,
         text: derivedText,
         emojiUrl: derivedEmoji,
         parts,
         from: socket.userId,
         senderName: senderName || "Stranger",
+        replyTo: normalizedReplyTo,
+        isEdited: false,
+        createdAt,
       });
       const conversationId = state.conversationIdBySocket.get(socket.id);
       saveMessage(conversationId, {
+        id: clientMsgId,
         text: derivedText,
         emojiUrl: derivedEmoji,
         parts,
         from: socket.userId,
         senderName: senderName || "Stranger",
+        replyTo: normalizedReplyTo,
+        createdAt,
       }).catch(() => {});
+    });
+
+    socket.on("edit_message", async ({ messageId, text, parts, emojiUrl }, ack) => {
+      try {
+        if (!messageId) {
+          if (typeof ack === "function") ack({ ok: false, error: "Missing messageId" });
+          return;
+        }
+
+        const partnerId = state.pairedWith.get(socket.id);
+        const conversationId = state.conversationIdBySocket.get(socket.id);
+
+        let derivedText = text || "";
+        if (Array.isArray(parts) && parts.length) {
+          derivedText = parts
+            .filter((part) => part?.type === "text")
+            .map((part) => part.text || "")
+            .join("");
+        }
+        let derivedEmoji = emojiUrl || "";
+        if (Array.isArray(parts)) {
+          const firstEmoji = parts.find((part) => part?.type === "emoji");
+          if (firstEmoji && derivedText.trim() === "") {
+            derivedEmoji = firstEmoji.url;
+          }
+        }
+
+        const editedAt = new Date().toISOString();
+
+        if (conversationId) {
+          await editMessage(conversationId, messageId, {
+            text: derivedText,
+            emojiUrl: derivedEmoji,
+            parts,
+            userId: socket.userId,
+          });
+        }
+
+        const editPayload = {
+          messageId,
+          text: derivedText,
+          emojiUrl: derivedEmoji,
+          parts,
+          isEdited: true,
+          editedAt,
+        };
+
+        if (partnerId) {
+          safeEmit(io, partnerId, "message_edited", editPayload);
+        }
+        safeEmit(io, socket.id, "message_edited", editPayload);
+
+        if (typeof ack === "function") {
+          ack({ ok: true, ...editPayload });
+        }
+      } catch (err) {
+        console.error("Error editing 1-on-1 message:", err);
+        if (typeof ack === "function") {
+          ack({ ok: false, error: err.message });
+        }
+      }
     });
 
     socket.on("typing", ({ isTyping }) => {
