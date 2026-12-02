@@ -8,7 +8,10 @@
     "dev": "dotenv -e .env.local -- nodemon src/server.js",
     "demo": "dotenv -e .env.demo -- node src/server.js",
     "prod": "dotenv -e .env.production -- node src/server.js",
-    "seed": "dotenv -e .env.local -- node seed.js"
+    "seed": "dotenv -e .env.local -- node seed.js",
+    "seed:local": "dotenv -e .env.local -- node seed.js",
+    "seed:demo": "dotenv -e .env.demo -- node seed.js",
+    "seed:prod": "dotenv -e .env.production -- node seed.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
