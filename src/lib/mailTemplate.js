@@ -1,29 +1,47 @@
 import { EmailTemplateModel, SettingModel } from "../models/index.js";
-import { createTransporter, sendEmail } from "../config/mail.js";
+import { sendEmail } from "../config/mail.js";
 
+const replaceData = (text = "", variables = {}) => {
+  try {
+    let output = String(text ?? "");
+    Object.keys(variables).forEach((key) => {
+      const regex = new RegExp(`##${key}##`, "g");
+      output = output.replace(regex, String(variables[key] ?? ""));
+    });
+    return output;
+  } catch (error) {
+    console.log("error on replaceData", error);
+    return text;
+  }
+};
 
 export const renderEmailTemplate = async (identifier, to, variables = {}) => {
   try {
     const template = await EmailTemplateModel.findOne({ identifier });
-    let setting = await SettingModel.findOne();
-    const COMPANY_NAME = setting.title;
-    const SUPPORT_EMAIL = setting.email;
-    const CURRENT_YEAR = new Date().getFullYear();
-    variables = { ...variables, COMPANY_NAME, CURRENT_YEAR, SUPPORT_EMAIL };
     if (!template) {
       throw new Error(`Template not found: ${identifier}`);
     }
 
-    let subject = template.subject;
-    let content = template.content;
+    const setting = await SettingModel.findOne();
+    const COMPANY_NAME = setting?.title || "FunChat";
+    const SUPPORT_EMAIL = setting?.email || "";
+    const CURRENT_YEAR = new Date().getFullYear();
 
-    Object.keys(variables).forEach((key) => {
-      const regex = new RegExp(`##${key}##`, "g");
+    const mergedVariables = {
+      ...variables,
+      COMPANY_NAME,
+      APP_NAME: variables.APP_NAME || COMPANY_NAME,
+      CURRENT_YEAR,
+      YEAR: variables.YEAR || CURRENT_YEAR,
+      SUPPORT_EMAIL,
+      OTP: variables.OTP || variables.OTP_CODE || "",
+      OTP_CODE: variables.OTP_CODE || variables.OTP || "",
+    };
 
-      content = content.replace(regex, String(variables[key]));
-    });
-    console.log("content---");
-    sendEmail(to, subject, content);
+    const subject = replaceData(template.subject, mergedVariables);
+    const content = replaceData(template.content, mergedVariables);
+
+    return await sendEmail(to, subject, content);
   } catch (error) {
     console.log("error on renderEmailTemplate", error);
   }
