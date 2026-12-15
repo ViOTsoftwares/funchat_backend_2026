@@ -93,7 +93,7 @@ export const SaveInitialUsername = async (req, res) => {
       });
     }
 
-    const placeholderEmail = `guest_${clean}_${Date.now()}@funchat.local`;
+    const placeholderEmail = `guest_${clean}_${Date.now()}@funkilq.local`;
     const user = await UserModel.create({
       email: placeholderEmail,
       username: clean,
@@ -130,7 +130,7 @@ const claimGuestUsername = async (requestedUsername, targetUserId = null) => {
   }
 
   // If held by a temporary guest profile record created on landing page, delete temporary record to claim handle
-  if (existing.email && existing.email.endsWith("@funchat.local")) {
+  if (existing.email && (existing.email.endsWith("@funkilq.local") || existing.email.endsWith("@funchat.local"))) {
     await UserModel.deleteOne({ _id: existing._id });
     return true;
   }
@@ -160,7 +160,7 @@ export const SendOtp = async (req, res) => {
         username: { $regex: new RegExp(`^${cleanEmail}$`, "i") },
       });
       if (userByUsername) {
-        if (userByUsername.email && userByUsername.email.endsWith("@funchat.local")) {
+        if (userByUsername.email && (userByUsername.email.endsWith("@funkilq.local") || userByUsername.email.endsWith("@funchat.local"))) {
           return res.status(400).json({
             success: false,
             message: `Handle '@${userByUsername.username}' is reserved! Please enter your email address to receive your 6-digit login verification code.`,

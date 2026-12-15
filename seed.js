@@ -11,7 +11,7 @@ import {
 
 const DEFAULT_ADMIN = {
   username: process.env.SEED_ADMIN_USERNAME || "Super Admin",
-  email: (process.env.SEED_ADMIN_EMAIL || "admin@funchat.com").trim().toLowerCase(),
+  email: (process.env.SEED_ADMIN_EMAIL || "admin@funkilq.com").trim().toLowerCase(),
   password: process.env.SEED_ADMIN_PASSWORD || "Admin@123",
   role: "superadmin",
   restriction: [],
@@ -21,7 +21,7 @@ const DEFAULT_SETTINGS = {
   title: process.env.SEED_SITE_TITLE || "FunChat",
   project: "FunChat 2026",
   client: "FunChat",
-  email: process.env.SEED_SUPPORT_EMAIL || "support@funchat.com",
+  email: process.env.SEED_SUPPORT_EMAIL || "support@funkilq.com",
   phone: "",
   address: "",
   logo: "",

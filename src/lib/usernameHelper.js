@@ -40,9 +40,9 @@ export const isUsernameAvailable = async (username, excludeUserId = null, allowG
     const existing = await UserModel.findOne(query).select("_id email").lean();
     if (!existing) return true;
 
-    // If the username is held by a temporary landing page guest profile (email ends with @funchat.local),
+    // If the username is held by a temporary landing page guest profile (email ends with @funkilq.local / @funchat.local),
     // it is available for claiming by a real user during sign in/registration.
-    if (allowGuestReserve && existing.email && existing.email.endsWith("@funchat.local")) {
+    if (allowGuestReserve && existing.email && (existing.email.endsWith("@funkilq.local") || existing.email.endsWith("@funchat.local"))) {
       return true;
     }
 
