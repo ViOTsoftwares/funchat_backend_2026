@@ -1,27 +1,27 @@
 import Advertisement from "../models/advertisement.js";
 import { HandleError } from "../utils/error.js";
+import { Pagination } from "../lib/pagination.js";
+import { ColumnFilter } from "../lib/columnFilter.js";
+
+const PLACEMENT_LABEL_MAP = {
+  community_sidebar: "Community Sidebar",
+  chat_top_banner: "Chat Header Banner",
+  chat_bottom_banner: "Chat Footer Banner",
+  video_call_banner: "Video Call Sponsor",
+  landing_featured: "Landing Featured Card",
+};
 
 // ----- Public Endpoints -----
 
-// Get active advertisements (with fallback)
+// Get active advertisements for a specific placement (no cross-placement fallback)
 export const GetPublicAds = async (req, res) => {
   try {
     const { placement } = req.query;
-    let ads = [];
+    const query = placement ? { isActive: true, placement } : { isActive: true };
 
-    if (placement) {
-      // Find ads for the requested slot
-      ads = await Advertisement.find({ isActive: true, placement })
-        .sort({ priority: -1, createdAt: -1 })
-        .lean();
-    }
-
-    // Fallback: If no ad specifically assigned to this slot, fetch active ads
-    if (!ads || ads.length === 0) {
-      ads = await Advertisement.find({ isActive: true })
-        .sort({ priority: -1, createdAt: -1 })
-        .lean();
-    }
+    const ads = await Advertisement.find(query)
+      .sort({ priority: -1, createdAt: -1 })
+      .lean();
 
     res.status(200).json({ ok: true, data: ads });
   } catch (error) {
@@ -55,8 +55,48 @@ export const RecordAdClick = async (req, res) => {
 
 export const AdList = async (req, res) => {
   try {
-    const ads = await Advertisement.find().sort({ createdAt: -1 });
-    res.status(200).json({ ok: true, data: ads });
+    const { page, limit, filter } = req.query;
+    const baseFilter = ColumnFilter(filter);
+
+    // Map human-readable placement labels (e.g. "Chat Header Banner") to stored keys
+    if (filter?.fs_placement) {
+      const search = String(filter.fs_placement).trim().toLowerCase();
+      const matchedKeys = Object.entries(PLACEMENT_LABEL_MAP)
+        .filter(([key, label]) => key.toLowerCase().includes(search) || label.toLowerCase().includes(search))
+        .map(([key]) => key);
+
+      if (matchedKeys.length > 0) {
+        baseFilter.$or = [
+          { placement: { $regex: filter.fs_placement, $options: "i" } },
+          { placement: { $in: matchedKeys } },
+        ];
+        delete baseFilter.placement;
+      }
+    }
+
+    // Map status text (e.g. "Live / Active", "Paused") to boolean isActive
+    if (filter?.fs_isActive !== undefined && filter.fs_isActive !== "") {
+      const statusText = String(filter.fs_isActive).trim().toLowerCase();
+      delete baseFilter.isActive;
+      if ("live / active".includes(statusText) || statusText === "true" || statusText === "1") {
+        baseFilter.isActive = true;
+      } else if ("paused".includes(statusText) || "inactive".includes(statusText) || statusText === "false" || statusText === "0") {
+        baseFilter.isActive = false;
+      }
+    }
+
+    const parsedLimit = Number(limit);
+    if (parsedLimit > 0) {
+      const { skip } = Pagination({ page, limit: parsedLimit });
+      const [ads, count] = await Promise.all([
+        Advertisement.find(baseFilter).sort({ createdAt: -1 }).skip(skip).limit(parsedLimit),
+        Advertisement.countDocuments(baseFilter),
+      ]);
+      return res.status(200).json({ ok: true, data: ads, count });
+    }
+
+    const ads = await Advertisement.find(baseFilter).sort({ createdAt: -1 });
+    res.status(200).json({ ok: true, data: ads, count: ads.length });
   } catch (error) {
     HandleError(res, error, "Failed to get advertisements list");
   }

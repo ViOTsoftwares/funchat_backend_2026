@@ -5,6 +5,7 @@ import * as SettingCrt from "../controllers/settings.js";
 import * as CMSCrt from "../controllers/cms.js";
 import * as UserAuthCrt from "../controllers/userAuth.js";
 import * as GameCrt from "../controllers/game.js";
+import * as BlogCrt from "../controllers/blog.js";
 import { userAuthMiddleware } from "../middlewares/userAuth.js";
 
 import { uploadCommunityImage } from "../lib/multer.js";
@@ -33,6 +34,10 @@ router.get("/setting", SettingCrt.GetPublicSetting);
 // CMS Pages
 router.get("/cms", CMSCrt.GetPublicCMSList);
 router.get("/cms/:identifier", CMSCrt.GetPublicCMSByIdentifier);
+
+// Blogs
+router.get("/blogs", BlogCrt.BlogList);
+router.get("/blogs/:id", BlogCrt.OneBlog);
 
 // Advertisements
 router.get("/ads", AdCrt.GetPublicAds);
