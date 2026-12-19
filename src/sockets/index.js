@@ -4,8 +4,6 @@ import { saveMessage, editMessage, getConversationMessages, clearConversation, g
 import CommunityGroup from "../models/communityGroup.js";
 import SettingModel from "../models/setting.js";
 import registerCoinRushHandlers from "./coinRushHandler.js";
-import registerLastRunnerHandlers from "./lastRunnerHandler.js";
-import registerNitroRaceHandlers from "./nitroRaceHandler.js";
 
 const GROUP_PAGE_SIZE = 10;
 
@@ -13,10 +11,8 @@ function registerSocketHandlers(io, state) {
   io.on("connection", (socket) => {
     socket.userId = socket.handshake.auth?.userId || socket.id;
 
-    // Register Coin Rush, Last Runner & Mini Nitro Race Multiplayer Game Handlers
+    // Register Coin Rush Multiplayer Game Handlers
     registerCoinRushHandlers(io, socket);
-    registerLastRunnerHandlers(io, socket);
-    registerNitroRaceHandlers(io, socket);
 
     // Send current feature control status to newly connected client
     SettingModel.findOne()
